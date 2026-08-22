@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOONPOND · 달빛 연못</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/DungGeunMo.woff.css" onerror="this.remove()">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+<div id="frame">
+  <canvas id="game-canvas" width="480" height="270"></canvas>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div id="coin-box" class="hud-pill">
+        <span class="coin-icon">●</span><span id="coin-count">0</span>
+      </div>
+      <div id="zone-box" class="hud-pill" title="지역 이동">
+        <span id="zone-name">잔잔한 연못</span>
+      </div>
+      <div id="hud-spacer"></div>
+      <div id="dex-progress" class="hud-pill">도감 <span id="dex-pct">0%</span></div>
+      <button id="btn-dex" class="hud-btn" title="도감 (D)">도감</button>
+      <button id="btn-shop" class="hud-btn" title="상점 (S)">상점</button>
+      <button id="btn-mute" class="hud-btn" title="소리 (M)">♪</button>
+    </div>
+    <div id="hint-bar"><span id="hint-text"></span></div>
+  </div>
+
+  <!-- ===== 타이틀 ===== -->
+  <div id="title-screen">
+    <div id="title-logo">
+      <div id="title-moon"></div>
+      <h1>MOONPOND</h1>
+      <h2>달빛 연못</h2>
+    </div>
+    <div id="title-press">아무 키나 눌러 시작</div>
+    <div id="title-foot">낚시 · 수집 · 도감 완성</div>
+  </div>
+
+  <!-- ===== 지역 선택 ===== -->
+  <div id="zone-modal" class="modal hidden">
+    <div class="modal-panel">
+      <div class="modal-head"><span>지역 선택</span><button class="modal-close" data-close="zone-modal">✕</button></div>
+      <div id="zone-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== 도감 ===== -->
+  <div id="dex-modal" class="modal hidden">
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <span>도감 <span id="dex-head-pct"></span></span>
+        <button class="modal-close" data-close="dex-modal">✕</button>
+      </div>
+      <div id="dex-body">
+        <div id="dex-grid"></div>
+        <div id="dex-detail"><div class="dex-detail-empty">항목을 선택하세요</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 상점 ===== -->
+  <div id="shop-modal" class="modal hidden">
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <span>상점 <span class="shop-coin">● <span id="shop-coin-count">0</span></span></span>
+        <button class="modal-close" data-close="shop-modal">✕</button>
+      </div>
+      <div id="shop-tabs">
+        <button class="shop-tab active" data-tab="rod">낚싯대</button>
+        <button class="shop-tab" data-tab="lure">미끼</button>
+      </div>
+      <div id="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== 캐치 리빌 ===== -->
+  <div id="reveal-overlay" class="hidden">
+    <div id="reveal-rays"></div>
+    <div id="reveal-card">
+      <div id="reveal-badges"></div>
+      <div id="reveal-rarity"></div>
+      <canvas id="reveal-sprite" width="96" height="96"></canvas>
+      <div id="reveal-name"></div>
+      <div id="reveal-size"></div>
+      <div id="reveal-desc"></div>
+      <div id="reveal-price"></div>
+      <div id="reveal-continue">클릭해서 계속</div>
+    </div>
+  </div>
+
+  <!-- ===== 엔딩 ===== -->
+  <div id="ending-overlay" class="hidden">
+    <div id="ending-card">
+      <div id="ending-crown">👑</div>
+      <h1>도감 100% 완성!</h1>
+      <p>칭호 획득 — <b>전설의 낚시왕</b></p>
+      <p class="ending-sub">달빛 연못의 모든 생명이 당신을 기억합니다.</p>
+      <button id="ending-close">낚시는 계속된다</button>
+    </div>
+  </div>
+
+  <div id="toast-area"></div>
+  <div id="vignette"></div>
+</div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/fishdata.js"></script>
+<script src="js/water.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
