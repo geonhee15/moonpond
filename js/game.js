@@ -3,6 +3,10 @@ const Game = (() => {
   const SAVE_KEY = 'moonpond_save_v1';
 
   // ---------- 저장 ----------
+  const defaultStats = () => ({
+    fishCatch: 0, junkCatch: 0, goldCatch: 0, nightCatch: 0,
+    maxSize: 0, bestCombo: 0, meteorCatch: 0,
+  });
   const defaultSave = () => ({
     coins: 0,
     zone: 'pond',
@@ -11,11 +15,14 @@ const Game = (() => {
     luresOwned: ['lure0'],
     rod: 'rod0',
     lure: 'lure0',
-    dex: {},           // id -> {count, best}
+    dex: {},           // id -> {count, best, gold?}
     totalCatch: 0,
     muted: false,
     seenEnding: false,
     tutCast: 0, tutBite: 0, tutReel: 0,
+    stats: defaultStats(),
+    ach: {},
+    quests: null,
   });
   let save = defaultSave();
 
@@ -25,7 +32,12 @@ const Game = (() => {
   function load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) save = Object.assign(defaultSave(), JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        save = Object.assign(defaultSave(), parsed);
+        save.stats = Object.assign(defaultStats(), parsed.stats || {});
+        save.ach = parsed.ach || {};
+      }
     } catch (e) { save = defaultSave(); }
   }
 
@@ -42,7 +54,8 @@ const Game = (() => {
   // 대기/입질
   let waitTimer = 0, biteTimer = 0, rippleTimer = 0;
   // 릴링
-  let curFish = null, curSize = 0, curPrice = 0;
+  let curFish = null, curSize = 0, curPrice = 0, curGold = false;
+  let combo = 0;
   let fishPos = 0.5, fishTarget = 0.5, fishVel = 0, fishRetarget = 0;
   let barPos = 0.5, barVel = 0, progress = 0.35;
   let holding = false, reelSndT = 0, strainSndT = 0;
@@ -91,6 +104,8 @@ const Game = (() => {
       if (rar.tier >= 2 && lure.rareMul) w *= lure.rareMul;
       if (f.time === 'night' && lure.nightMul) w *= lure.nightMul;
       if (f.rarity === 'mythic' && lure.mythicMul) w *= lure.mythicMul;
+      if (rar.tier >= 2) w *= Weather.spec.rareMul;   // 날씨 보정
+      if (f.rarity === 'mythic') w *= Weather.spec.mythicMul;
       cands.push(f); weights.push(w);
     }
     return weightedPick(cands, weights);
@@ -135,7 +150,7 @@ const Game = (() => {
     Particles.splash(bobX, bobY, 0.5 + castP * 0.5);
     Particles.ripple(bobX, bobY);
     const lure = lureSpec();
-    waitTimer = (2.5 + Math.random() * 5.5) * (lure.biteSpeed || 1);
+    waitTimer = (2.5 + Math.random() * 5.5) * (lure.biteSpeed || 1) * Weather.spec.biteMul;
     rippleTimer = 1.2;
     if (save.tutBite < 2) UI.hint('찌가 잠기고 ! 가 뜨면 바로 낚아채세요!');
   }
@@ -153,6 +168,9 @@ const Game = (() => {
     const t = Math.pow(Math.random(), 1.7);
     curSize = Math.round(curFish.size[0] + (curFish.size[1] - curFish.size[0]) * t);
     curPrice = curFish.zone === 'junk' ? curFish.price : Math.max(1, Math.round(curFish.price * (0.8 + 0.6 * t)));
+    // 황금 변형 (물고기 한정)
+    curGold = curFish.zone !== 'junk' && Math.random() < 0.05 * Weather.spec.shinyMul;
+    if (curGold) curPrice *= 4;
     Sound.hook();
     save.tutBite++;
     // 정크는 미니게임 없이 바로 끌어올림
@@ -168,7 +186,7 @@ const Game = (() => {
   }
 
   function fishDifficulty() {
-    const tier = FishData.RARITIES[curFish.rarity].tier;
+    const tier = FishData.RARITIES[curFish.rarity].tier + (curGold ? 1 : 0);
     return {
       speed: 0.26 + tier * 0.13,
       dart: tier >= 2 ? 0.25 + tier * 0.12 : 0,
@@ -186,35 +204,61 @@ const Game = (() => {
   }
 
   function finishCatch() {
+    const isJunk = curFish.zone === 'junk';
     const isNew = !save.dex[curFish.id];
     const prev = save.dex[curFish.id];
     const isRecord = prev && curSize > prev.best;
     if (prev) {
       prev.count++;
       prev.best = Math.max(prev.best, curSize);
+      if (curGold) prev.gold = true;
     } else {
-      save.dex[curFish.id] = { count: 1, best: curSize };
+      save.dex[curFish.id] = { count: 1, best: curSize, gold: curGold || undefined };
     }
     save.totalCatch++;
+
+    // 통계 + 콤보
+    const night = Water.isNight;
+    if (isJunk) {
+      save.stats.junkCatch++;
+    } else {
+      save.stats.fishCatch++;
+      if (night) save.stats.nightCatch++;
+      if (curGold) save.stats.goldCatch++;
+      if (Weather.type === 'meteor') save.stats.meteorCatch++;
+      save.stats.maxSize = Math.max(save.stats.maxSize, curSize);
+      combo++;
+      save.stats.bestCombo = Math.max(save.stats.bestCombo, combo);
+      UI.setCombo(combo);
+    }
+    // 콤보 보너스 (2연속부터, 최대 +80%)
+    const comboBonus = (!isJunk && combo >= 2) ? Math.min(combo, 10) * 0.08 : 0;
+    const finalPrice = Math.round(curPrice * (1 + comboBonus));
     persist();
 
     const rar = FishData.RARITIES[curFish.rarity];
-    Sound.fanfare(rar.tier);
-    if (rar.tier >= 2) Particles.shake(2 + rar.tier, 0.3);
+    Sound.fanfare(curGold ? Math.min(5, rar.tier + 1) : rar.tier);
+    if (rar.tier >= 2 || curGold) Particles.shake(2 + rar.tier, 0.3);
     document.getElementById('stage').classList.remove('flash');
-    if (rar.tier >= 3) {
+    if (rar.tier >= 3 || curGold) {
       void document.getElementById('stage').offsetWidth;
       document.getElementById('stage').classList.add('flash');
     }
 
     setState('reveal');
-    UI.showReveal(curFish, { size: curSize, isNew, isRecord, price: curPrice }, () => {
-      save.coins += curPrice;
+    UI.showReveal(curFish, {
+      size: curSize, isNew, isRecord, price: finalPrice,
+      gold: curGold, combo, comboBonus,
+    }, () => {
+      save.coins += finalPrice;
       Sound.coin();
       UI.setCoins(save.coins);
       UI.updateDexProgress();
-      persist();
       setState('idle');
+      // 의뢰 / 업적
+      Quests.onCatch(save, curFish, { size: curSize, gold: curGold, night, junk: isJunk });
+      Quests.checkAch(save);
+      persist();
       // 도감 완성 체크
       const done = FishData.FISH.every(f => save.dex[f.id]);
       if (done && !save.seenEnding) {
@@ -228,7 +272,10 @@ const Game = (() => {
   function escapeFish(msg) {
     Sound.escape();
     Particles.splash(bobX, bobY, 0.6);
-    UI.toast(msg || '앗, 놓쳤다…', 'bad');
+    if (combo >= 3) UI.toast(`콤보 끊김… (×${combo})`, 'bad');
+    else UI.toast(msg || '앗, 놓쳤다…', 'bad');
+    combo = 0;
+    UI.setCombo(0);
     curFish = null;
     setState('idle');
   }
@@ -265,9 +312,14 @@ const Game = (() => {
     UI.toast(item.name + ' 획득!', 'gold');
     persist();
   }
+  function addCoins(n) {
+    save.coins += n;
+    UI.setCoins(save.coins);
+  }
   function unlockZone(id) {
     const z = FishData.ZONES.find(z2 => z2.id === id);
     if (!z || save.coins < z.price) return;
+    if (z.needs && !save.dex[z.needs]) return;
     save.coins -= z.price;
     save.zonesOwned.push(id);
     save.zone = id;
@@ -452,7 +504,7 @@ const Game = (() => {
     // 캐치 점프 연출
     if (state === 'catching') {
       const t = catchT / 0.8;
-      const cv = Sprites.fishCanvas(curFish);
+      const cv = Sprites.fishCanvas(curFish, curGold);
       const x = bobX + (CHAR_X + 60 - bobX) * t * 0.4;
       const y = bobY - Math.sin(t * Math.PI) * 55;
       ctx.save();
@@ -499,10 +551,10 @@ const Game = (() => {
   function drawReelUI(ctx) {
     const rod = rodSpec();
     const barH = rod.barSize;
-    // 패널
+    // 패널 (황금 개체는 금테)
     ctx.fillStyle = 'rgba(10,13,30,0.82)';
     ctx.fillRect(TRACK_X - 8, TRACK_Y - 10, TRACK_W + 26, TRACK_H + 20);
-    ctx.strokeStyle = '#3a4270';
+    ctx.strokeStyle = curGold ? '#ffd166' : '#3a4270';
     ctx.strokeRect(TRACK_X - 7.5, TRACK_Y - 9.5, TRACK_W + 25, TRACK_H + 19);
     // 트랙
     ctx.fillStyle = '#171a2e';
@@ -532,14 +584,17 @@ const Game = (() => {
     UI.setCoins(save.coins, false);
     UI.setZoneName(zoneSpec().name);
     UI.updateDexProgress();
+    UI.setWeather(Weather.icon, Weather.name);
+    Quests.ensure(save);
   }
 
   return {
     get save() { return save; },
     get state() { return state; },
-    get _debug() { return { barPos, fishPos, progress, castP, castPower }; },
+    get combo() { return combo; },
+    get _debug() { return { barPos, fishPos, progress, castP, castPower, curGold }; },
     init, persist, update, draw,
-    press, release,
+    press, release, addCoins,
     startFromTitle, buy, unlockZone, setZone,
   };
 })();

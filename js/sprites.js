@@ -194,6 +194,37 @@ const Sprites = (() => {
         for (let i = 0; i < 3; i++) if (ky - 1 >= 0) g[ky - 1][kx + i * 2] = '#ffd166';
         for (let i = 0; i < 5; i++) if (ky >= 0) g[ky][kx + i] = '#ffd166';
       }
+      if (ex2 === 'trail') { // 혜성 꼬리 (뒤로 흩어지는 별가루)
+        const startX = Math.round(left + len + tail) - 1;
+        const trailCols = ['#ffd166', '#fff3a0', '#ffffff'];
+        for (let i = 0; i < 5; i++) {
+          const x = startX + i;
+          if (x >= W) break;
+          const spread = 1 + Math.floor(i / 2);
+          const y = cy + Math.round(Math.sin(i * 2.1) * spread);
+          if (y >= 0 && y < H && !g[y][x]) g[y][x] = trailCols[i % 3];
+        }
+      }
+      if (ex2 === 'constellation') { // 몸에 새겨진 별자리
+        const starPts = [];
+        const n = 4;
+        for (let i = 0; i < n; i++) {
+          const x = Math.round(left + len * (0.25 + 0.55 * i / (n - 1)) + (rand() - 0.5) * 2);
+          const y = Math.round(cy + (rand() - 0.5) * ry * 0.9);
+          if (g[y] && g[y][x]) { starPts.push([x, y]); }
+        }
+        // 연결선 (희미한 픽셀)
+        for (let i = 0; i < starPts.length - 1; i++) {
+          const [x0, y0] = starPts[i], [x1, y1] = starPts[i + 1];
+          const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+          for (let s = 1; s < steps; s++) {
+            const x = Math.round(x0 + (x1 - x0) * s / steps);
+            const y = Math.round(y0 + (y1 - y0) * s / steps);
+            if (g[y] && g[y][x]) g[y][x] = '#6a72b0';
+          }
+        }
+        for (const [x, y] of starPts) g[y][x] = '#fff8d0';
+      }
     });
 
     return gridToCanvas(outlineGrid(g));
@@ -214,6 +245,51 @@ const Sprites = (() => {
     // 눈 + 반짝이
     if (g[13] && g[13][6]) { g[13][6] = '#f8f8ff'; g[13][7] = '#16182b'; }
     [[4, 16], [8, 18], [16, 10]].forEach(([y, x]) => { if (g[y] && g[y][x]) g[y][x] = '#ffffff'; });
+    return gridToCanvas(outlineGrid(g));
+  }
+
+  // 수정해파리 (반투명 돔 + 촉수)
+  function genJelly() {
+    const rows = [
+      '.....AAAAA.....',
+      '...AAAAAAAAA...',
+      '..AABBAAAAAAA..',
+      '..AABAAAAAAAA..',
+      '.AAAAAAAAAAAAA.',
+      '.AAAAAAAAAAAAA.',
+      '.ACACACACACACA.',
+      '..T..T...T..T..',
+      '..T..T...T..T..',
+      '...T..T.T..T...',
+      '...T..T.T..T...',
+      '....T.....T....',
+      '....T..T..T....',
+      '.......T.......',
+    ];
+    return rowsToCanvas(rows, { A: '#c3b2ea', B: '#f2ecff', C: '#a390d5', T: '#9d88d0' });
+  }
+
+  // 초신성 잉어 (빛나는 방사형 별)
+  function genNova() {
+    const W = 21, H = 21, g = newGrid(W, H);
+    const cx = 10, cy = 10;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+      if (d <= 2.4) g[y][x] = '#ffffff';
+      else if (d <= 4.4) g[y][x] = '#fff3a0';
+      else if (d <= 6.4) g[y][x] = (x + y) % 3 === 0 ? '#ff9f5c' : '#ffd166';
+    }
+    // 8방향 광선
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    dirs.forEach(([dx, dy], i) => {
+      const lenR = i < 4 ? 4 : 2;
+      for (let k = 1; k <= lenR; k++) {
+        const x = cx + dx * (6 + k), y = cy + dy * (6 + k);
+        if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = k === lenR ? '#fff3a0' : '#ffd166';
+      }
+    });
+    // 눈 (별에도 표정은 필요하다)
+    g[9][7] = '#16182b';
     return gridToCanvas(outlineGrid(g));
   }
 
@@ -425,14 +501,43 @@ const Sprites = (() => {
 
   // ---------- 캐시 & 공개 API ----------
   const fishCache = {};
-  function fishCanvas(fish) {
+  const goldCache = {};
+  function baseFishCanvas(fish) {
     if (!fishCache[fish.id]) {
       if (fish.shape === 'crescent') fishCache[fish.id] = genCrescent();
       else if (fish.shape === 'star') fishCache[fish.id] = genStar();
+      else if (fish.shape === 'jelly') fishCache[fish.id] = genJelly();
+      else if (fish.shape === 'nova') fishCache[fish.id] = genNova();
       else if (fish.shape === 'junk') fishCache[fish.id] = JUNK_SPRITES[fish.id];
       else fishCache[fish.id] = genFish(fish.id, fish.sprite);
     }
     return fishCache[fish.id];
+  }
+  // 황금 변형: 명도를 유지한 채 금빛 그라데이션으로 재채색
+  function goldVariant(fish) {
+    if (goldCache[fish.id]) return goldCache[fish.id];
+    const src = baseFishCanvas(fish);
+    const cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(src, 0, 0);
+    const img = ctx.getImageData(0, 0, cv.width, cv.height);
+    const d = img.data;
+    const lo = [110, 72, 18], hi = [255, 236, 150];
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const lum = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
+      if (lum < 0.16) { d[i] = 40; d[i + 1] = 28; d[i + 2] = 10; continue; } // 외곽선은 진갈색
+      for (let c = 0; c < 3; c++) d[i + c] = Math.round(lo[c] + (hi[c] - lo[c]) * lum);
+      const x = (i / 4) % cv.width, y = Math.floor(i / 4 / cv.width);
+      if ((x * 7 + y * 13) % 31 === 0) { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; }
+    }
+    ctx.putImageData(img, 0, 0);
+    goldCache[fish.id] = cv;
+    return cv;
+  }
+  function fishCanvas(fish, gold = false) {
+    return gold ? goldVariant(fish) : baseFishCanvas(fish);
   }
 
   // 대상 캔버스에 정수 배율로 중앙 배치 (도감/리빌 카드용)

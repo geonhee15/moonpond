@@ -14,6 +14,8 @@ const FishData = (() => {
     { id: 'pond',  name: '잔잔한 연못', price: 0,     swatch: '#4a8a6b', desc: '모든 낚시꾼이 시작하는 곳' },
     { id: 'river', name: '흐르는 강',   price: 3000,  swatch: '#4a7a9a', desc: '물살 아래 힘 좋은 녀석들' },
     { id: 'sea',   name: '깊은 바다',   price: 15000, swatch: '#2b4a8a', desc: '달빛이 닿지 않는 심해' },
+    { id: 'starlake', name: '별빛 호수', price: 30000, swatch: '#6a4a9a',
+      desc: '별이 가라앉는 전설의 물가', needs: 'junk_key', needsDesc: '녹슨 열쇠가 자물쇠에 맞았다…' },
   ];
 
   // time: 'any' | 'day' | 'night'
@@ -99,6 +101,36 @@ const FishData = (() => {
       desc: '용궁 근위대장. 왕관은 정식 지급품이다.',
       sprite: { len: 16, ht: 10, tail: 4, body: '#d05c5c', belly: '#f5c0b0', fin: '#a84545', pat: '#8a3535', pattern: 'stripes', extras: ['crown'] } },
 
+    // ---------- 별빛 호수 ----------
+    { id: 'galaxyminnow', zone: 'starlake', name: '은하피라미', rarity: 'common', time: 'any', size: [6, 15], price: 24,
+      desc: '비늘 사이로 작은 은하가 흐른다.',
+      sprite: { len: 11, ht: 6, tail: 3, body: '#8a9ad9', belly: '#d5dcf5', fin: '#6f7fc0', pattern: 'none', extras: ['sparkle'] } },
+    { id: 'glassfish', zone: 'starlake', name: '유리멸치', rarity: 'common', time: 'any', size: [5, 12], price: 22,
+      desc: '몸이 투명해서 삼킨 별빛이 다 보인다.',
+      sprite: { len: 12, ht: 6, tail: 3, body: '#b8cce0', belly: '#eef5fc', fin: '#96aec8', pat: '#dfeaf5', pattern: 'gradient' } },
+    { id: 'auroratrout', zone: 'starlake', name: '오로라송어', rarity: 'uncommon', time: 'any', size: [20, 45], price: 62,
+      desc: '헤엄친 자리에 오로라가 잠깐 머문다.',
+      sprite: { len: 15, ht: 7, tail: 4, body: '#5fae9e', belly: '#d0f0e0', fin: '#4a8a95', pat: '#c97ab5', pattern: 'stripes' } },
+    { id: 'crystaljelly', zone: 'starlake', name: '수정해파리', rarity: 'uncommon', time: 'any', size: [10, 30], price: 68,
+      desc: '만지면 유리종 소리가 난다고 전해진다.', shape: 'jelly' },
+    { id: 'nebularay', zone: 'starlake', name: '성운가오리', rarity: 'rare', time: 'any', size: [40, 90], price: 145,
+      desc: '날개를 펴면 작은 성운이 펼쳐진다.',
+      sprite: { len: 18, ht: 11, tail: 3, body: '#7a5fae', belly: '#c9b8e8', fin: '#5f4a8a', pat: '#a88ad0', pattern: 'spots', extras: ['sparkle'] } },
+    { id: 'cometfish', zone: 'starlake', name: '혜성치', rarity: 'rare', time: 'night', size: [15, 35], price: 155,
+      desc: '꼬리가 긴 이유는 궤도를 돌던 습관 때문.',
+      sprite: { len: 13, ht: 6, tail: 6, body: '#e8e2c0', belly: '#fdfaea', fin: '#ffd166', pattern: 'none', extras: ['trail'] } },
+    { id: 'obsidianeel', zone: 'starlake', name: '흑요석장어', rarity: 'epic', time: 'night', size: [70, 130], price: 360,
+      desc: '별빛도 삼키는 검은 유리의 몸.',
+      sprite: { len: 23, ht: 5, tail: 3, body: '#2a2438', belly: '#4f4666', fin: '#1c1828', pattern: 'none', extras: ['sparkle'] } },
+    { id: 'constelladom', zone: 'starlake', name: '별자리돔', rarity: 'epic', time: 'any', size: [30, 60], price: 380,
+      desc: '몸에 새겨진 별자리는 개체마다 다르다고 한다.',
+      sprite: { len: 15, ht: 9, tail: 4, body: '#2c3160', belly: '#4a5290', fin: '#232850', pattern: 'none', extras: ['constellation'] } },
+    { id: 'galaxywhale', zone: 'starlake', name: '은하수고래', rarity: 'legendary', time: 'night', size: [400, 900], price: 1400,
+      desc: '등에 은하수를 지고 헤엄치는 밤의 왕.',
+      sprite: { len: 26, ht: 13, tail: 5, body: '#3f3a6e', belly: '#8a80b8', fin: '#2c2850', pat: '#6a5fa0', pattern: 'spots', extras: ['sparkle'] } },
+    { id: 'novakoi', zone: 'starlake', name: '초신성 잉어', rarity: 'mythic', time: 'night', size: [50, 100], price: 5000,
+      desc: '수명을 다한 별이 마지막으로 택한 모습. 눈이 부시다.', shape: 'nova' },
+
     // ---------- 미시크 (전 지역 · 밤 한정) ----------
     { id: 'moonkoi', zone: 'any', name: '달의 잉어', rarity: 'mythic', time: 'night', size: [40, 90], price: 2200,
       desc: '수면에 비친 초승달이 낚싯바늘을 물었다. 달빛 연못의 전설.',
@@ -149,6 +181,7 @@ const FishData = (() => {
     { id: 'pond', label: '잔잔한 연못' },
     { id: 'river', label: '흐르는 강' },
     { id: 'sea', label: '깊은 바다' },
+    { id: 'starlake', label: '별빛 호수' },
     { id: 'any', label: '전설' },
     { id: 'junk', label: '정크' },
   ];

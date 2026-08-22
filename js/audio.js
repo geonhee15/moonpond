@@ -108,6 +108,30 @@ const Sound = (() => {
         tone(f / 2, 0.34, { type: 'triangle', vol: 0.12, delay: i * 0.16 });
       });
     },
+
+    // ---------- 제너러티브 BGM (펜타토닉 앰비언트) ----------
+    startMusic() {
+      if (this._musicTimer) return;
+      const DAY = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3];   // C 메이저 펜타토닉
+      const NIGHT = [220.0, 261.6, 293.7, 329.6, 392.0, 440.0]; // A 마이너 펜타토닉
+      let idx = 2;
+      const bar = () => {
+        if (muted) return;
+        const night = (typeof Water !== 'undefined') && Water.isNight;
+        const scale = night ? NIGHT : DAY;
+        // 낮은 드론
+        tone(scale[0] / 2, 2.6, { type: 'triangle', vol: night ? 0.045 : 0.035, attack: 0.4 });
+        // 아르페지오 랜덤 워크 3~4음
+        const n = 3 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < n; i++) {
+          idx += Math.floor(Math.random() * 3) - 1;
+          idx = Math.max(0, Math.min(scale.length - 1, idx));
+          tone(scale[idx], 0.9, { type: 'triangle', vol: 0.05, delay: 0.3 + i * 0.62, attack: 0.05 });
+        }
+      };
+      bar();
+      this._musicTimer = setInterval(bar, 2600);
+    },
   };
   return api;
 })();

@@ -5,7 +5,30 @@ const UI = (() => {
   let coinShown = 0, coinTarget = 0, coinAnim = null;
   let selectedDexId = null;
   let shopTab = 'rod';
+  let journalTab = 'quest';
   let revealCallback = null;
+
+  // ---------- 날씨 / 콤보 ----------
+  function setWeather(icon, name) {
+    $('weather-icon').textContent = icon;
+    $('weather-name').textContent = name;
+    const box = $('weather-box');
+    box.classList.remove('coin-pop');
+    void box.offsetWidth;
+    box.classList.add('coin-pop');
+  }
+  function setCombo(n) {
+    const el = $('combo-badge');
+    if (n >= 2) {
+      el.classList.remove('hidden');
+      $('combo-num').textContent = '×' + n;
+      el.classList.remove('combo-pop');
+      void el.offsetWidth;
+      el.classList.add('combo-pop');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
 
   // ---------- 코인 ----------
   function setCoins(n, animate = true) {
@@ -58,11 +81,12 @@ const UI = (() => {
     return !$('dex-modal').classList.contains('hidden')
       || !$('shop-modal').classList.contains('hidden')
       || !$('zone-modal').classList.contains('hidden')
+      || !$('journal-modal').classList.contains('hidden')
       || !$('reveal-overlay').classList.contains('hidden')
       || !$('ending-overlay').classList.contains('hidden');
   }
   function closeAll() {
-    ['dex-modal', 'shop-modal', 'zone-modal'].forEach(id => $(id).classList.add('hidden'));
+    ['dex-modal', 'shop-modal', 'zone-modal', 'journal-modal'].forEach(id => $(id).classList.add('hidden'));
   }
 
   // ---------- 도감 ----------
@@ -109,6 +133,12 @@ const UI = (() => {
           cnt.className = 'dex-count';
           cnt.textContent = '×' + entry.count;
           cell.appendChild(cnt);
+          if (entry.gold) {
+            const star = document.createElement('span');
+            star.className = 'dex-gold';
+            star.textContent = '★';
+            cell.appendChild(star);
+          }
         }
         cell.addEventListener('click', () => {
           Sound.click();
@@ -152,6 +182,7 @@ const UI = (() => {
       addRow(box, '잡은 수', '×' + entry.count);
       addRow(box, '최대 기록', entry.best + ' cm');
       addRow(box, '판매가', '● ' + f.price);
+      if (entry.gold) addRow(box, '황금 개체', '★ 확보');
     } else {
       addRow(box, '출현', hintZone(f));
       addRow(box, '시간대', f.time === 'night' ? '밤' : f.time === 'day' ? '낮' : '언제나');
@@ -262,9 +293,11 @@ const UI = (() => {
       const info = document.createElement('div');
       info.className = 'zone-info';
       info.innerHTML = `<div class="zone-title">${z.name}</div><div class="zone-sub">${z.desc}</div>`;
+      const keyMissing = z.needs && !Game.save.dex[z.needs];
       const right = document.createElement('div');
       if (current) { right.className = 'zone-check'; right.textContent = '낚시 중'; }
-      else if (!owned) { right.className = 'zone-price'; right.textContent = '● ' + z.price.toLocaleString(); }
+      else if (!owned && keyMissing) { right.className = 'zone-price'; right.textContent = '🔑 ???'; }
+      else if (!owned) { right.className = 'zone-price'; right.textContent = (z.needs ? '🔑 ' : '● ') + z.price.toLocaleString(); }
       el.append(sw, info, right);
       el.addEventListener('click', () => {
         if (owned) {
@@ -274,17 +307,68 @@ const UI = (() => {
             toast(z.name + '(으)로 이동!');
           }
           closeAll();
+        } else if (keyMissing) {
+          Sound.error();
+          toast('굳게 잠겨 있다… 열쇠가 필요할 것 같다', 'bad');
+        } else if (Game.save.coins >= z.price) {
+          Game.unlockZone(z.id);
+          if (z.needsDesc) toast(z.needsDesc, 'gold');
+          renderZones();
         } else {
-          if (Game.save.coins >= z.price) {
-            Game.unlockZone(z.id);
-            renderZones();
-          } else {
-            Sound.error();
-            toast(`코인 ${z.price.toLocaleString()}개가 필요해요`, 'bad');
-          }
+          Sound.error();
+          toast(`코인 ${z.price.toLocaleString()}개가 필요해요`, 'bad');
         }
       });
       list.appendChild(el);
+    }
+  }
+
+  // ---------- 모험 일지 ----------
+  function openJournal() {
+    Sound.open();
+    closeAll();
+    renderJournal();
+    $('journal-modal').classList.remove('hidden');
+  }
+  function renderJournal() {
+    document.querySelectorAll('.journal-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === journalTab));
+    const achDone = Quests.ACH.filter(a => Game.save.ach[a.id]).length;
+    $('ach-count').textContent = `${achDone}/${Quests.ACH.length}`;
+    const list = $('journal-list');
+    list.innerHTML = '';
+    if (journalTab === 'quest') {
+      Quests.ensure(Game.save);
+      for (const q of Game.save.quests) {
+        const el = document.createElement('div');
+        el.className = 'quest-item';
+        const pct = Math.min(100, Math.round(q.got / q.need * 100));
+        el.innerHTML = `
+          <div class="quest-top">
+            <span class="quest-desc">${q.desc}</span>
+            <span class="quest-reward">● ${q.reward.toLocaleString()}</span>
+          </div>
+          <div class="quest-bar"><div class="quest-fill" style="width:${pct}%"></div></div>
+          <div class="quest-progress">${q.got}/${q.need}</div>`;
+        list.appendChild(el);
+      }
+      const tip = document.createElement('div');
+      tip.className = 'journal-tip';
+      tip.textContent = '의뢰를 완수하면 보상은 자동 지급되고 새 의뢰가 도착합니다.';
+      list.appendChild(tip);
+    } else {
+      for (const a of Quests.ACH) {
+        const done = !!Game.save.ach[a.id];
+        const el = document.createElement('div');
+        el.className = 'ach-item' + (done ? ' done' : '');
+        el.innerHTML = `
+          <span class="ach-mark">${done ? '🏆' : '·'}</span>
+          <span class="ach-body">
+            <span class="ach-name">${done ? a.name : '???'}</span>
+            <span class="ach-desc">${a.desc}</span>
+          </span>
+          <span class="ach-reward">${done ? '달성' : '● ' + a.reward.toLocaleString()}</span>`;
+        list.appendChild(el);
+      }
     }
   }
 
@@ -295,24 +379,39 @@ const UI = (() => {
     const overlay = $('reveal-overlay');
     revealCallback = onDone;
 
-    card.classList.remove('mythic-card');
+    card.classList.remove('mythic-card', 'gold-card');
     card.style.animation = 'none';
     void card.offsetWidth;
     card.style.animation = '';
     if (fish.rarity === 'mythic') card.classList.add('mythic-card');
+    if (info.gold) card.classList.add('gold-card');
 
-    card.style.setProperty('--rar-color', rar.color);
-    card.style.setProperty('--rar-glow', rar.tier >= 2 ? rar.color + '66' : 'transparent');
-    overlay.style.setProperty('--ray', rar.tier >= 3 ? rar.color + '22' : 'rgba(255,255,255,0.05)');
+    const borderColor = info.gold ? '#ffd166' : rar.color;
+    card.style.setProperty('--rar-color', borderColor);
+    card.style.setProperty('--rar-glow', (rar.tier >= 2 || info.gold) ? borderColor + '66' : 'transparent');
+    overlay.style.setProperty('--ray', (rar.tier >= 3 || info.gold) ? borderColor + '22' : 'rgba(255,255,255,0.05)');
 
-    $('reveal-rarity').textContent = rar.name.toUpperCase();
+    $('reveal-rarity').textContent = (info.gold ? '★ 황금 ' : '') + rar.name.toUpperCase();
     $('reveal-name').textContent = fish.name;
     $('reveal-size').textContent = fish.zone === 'junk' ? '크기: — ' : `크기: ${info.size} cm`;
     $('reveal-desc').textContent = fish.desc;
     $('reveal-price').textContent = `+ ● ${info.price.toLocaleString()}`;
+    const comboEl = $('reveal-combo');
+    if (info.combo >= 2 && info.comboBonus > 0) {
+      comboEl.textContent = `🔥 콤보 ×${info.combo} (+${Math.round(info.comboBonus * 100)}%)`;
+      comboEl.style.display = '';
+    } else {
+      comboEl.style.display = 'none';
+    }
 
     const badges = $('reveal-badges');
     badges.innerHTML = '';
+    if (info.gold) {
+      const b = document.createElement('span');
+      b.className = 'badge gold';
+      b.textContent = '황금!';
+      badges.appendChild(b);
+    }
     if (info.isNew) {
       const b = document.createElement('span');
       b.className = 'badge new';
@@ -326,7 +425,7 @@ const UI = (() => {
       badges.appendChild(b);
     }
 
-    Sprites.renderTo($('reveal-sprite'), Sprites.fishCanvas(fish));
+    Sprites.renderTo($('reveal-sprite'), Sprites.fishCanvas(fish, !!info.gold));
     overlay.classList.remove('hidden');
   }
   function dismissReveal() {
@@ -348,7 +447,10 @@ const UI = (() => {
   function init() {
     $('btn-dex').addEventListener('click', () => openDex());
     $('btn-shop').addEventListener('click', () => openShop());
+    $('btn-journal').addEventListener('click', () => openJournal());
     $('zone-box').addEventListener('click', () => openZones());
+    document.querySelectorAll('.journal-tab').forEach(b =>
+      b.addEventListener('click', () => { Sound.click(); journalTab = b.dataset.tab; renderJournal(); }));
     $('btn-mute').addEventListener('click', () => {
       Sound.setMuted(!Sound.muted);
       Game.save.muted = Sound.muted;
@@ -373,8 +475,9 @@ const UI = (() => {
 
   return {
     init, setCoins, toast, hint, hideHint,
-    updateDexProgress, openDex, openShop, openZones,
+    updateDexProgress, openDex, openShop, openZones, openJournal,
     showReveal, dismissReveal, showEnding,
     anyModalOpen, closeAll, setZoneName, renderShop,
+    setWeather, setCombo,
   };
 })();

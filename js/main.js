@@ -25,7 +25,9 @@
     last = now;
 
     Water.update(dt);
-    Game.update(dt);
+    Weather.update(dt);
+    // 메뉴가 열려 있으면 게임 진행(입질 타이머 등) 일시정지
+    if (!UI.anyModalOpen()) Game.update(dt);
     Particles.update(dt);
 
     const [sx, sy] = Particles.offset();
@@ -34,6 +36,7 @@
     Water.draw(ctx, Game.save.zone);
     Game.draw(ctx);
     Particles.draw(ctx);
+    Weather.draw(ctx);
     ctx.restore();
   }
   function loop(now) {
@@ -58,6 +61,7 @@
     document.getElementById('title-screen').classList.add('fade-out');
     document.getElementById('hud').classList.remove('hidden');
     setTimeout(() => document.getElementById('title-screen').classList.add('hidden'), 550);
+    Sound.startMusic();
     Game.startFromTitle();
   }
 
@@ -90,6 +94,7 @@
     else if (e.code === 'KeyD') UI.openDex();
     else if (e.code === 'KeyS') UI.openShop();
     else if (e.code === 'KeyZ') UI.openZones();
+    else if (e.code === 'KeyQ') UI.openJournal();
     else if (e.code === 'KeyM') document.getElementById('btn-mute').click();
   });
   window.addEventListener('keyup', e => {

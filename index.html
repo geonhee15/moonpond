@@ -21,12 +21,17 @@
       <div id="zone-box" class="hud-pill" title="지역 이동">
         <span id="zone-name">잔잔한 연못</span>
       </div>
+      <div id="weather-box" class="hud-pill" title="날씨">
+        <span id="weather-icon">☀</span> <span id="weather-name">맑음</span>
+      </div>
       <div id="hud-spacer"></div>
       <div id="dex-progress" class="hud-pill">도감 <span id="dex-pct">0%</span></div>
       <button id="btn-dex" class="hud-btn" title="도감 (D)">도감</button>
+      <button id="btn-journal" class="hud-btn" title="모험 일지 (Q)">일지</button>
       <button id="btn-shop" class="hud-btn" title="상점 (S)">상점</button>
       <button id="btn-mute" class="hud-btn" title="소리 (M)">♪</button>
     </div>
+    <div id="combo-badge" class="hidden">🔥 콤보 <span id="combo-num">×2</span></div>
     <div id="hint-bar"><span id="hint-text"></span></div>
   </div>
 
@@ -78,6 +83,21 @@
     </div>
   </div>
 
+  <!-- ===== 모험 일지 (의뢰/업적) ===== -->
+  <div id="journal-modal" class="modal hidden">
+    <div class="modal-panel wide">
+      <div class="modal-head">
+        <span>모험 일지</span>
+        <button class="modal-close" data-close="journal-modal">✕</button>
+      </div>
+      <div id="journal-tabs">
+        <button class="journal-tab active" data-tab="quest">의뢰</button>
+        <button class="journal-tab" data-tab="ach">업적 <span id="ach-count"></span></button>
+      </div>
+      <div id="journal-list"></div>
+    </div>
+  </div>
+
   <!-- ===== 캐치 리빌 ===== -->
   <div id="reveal-overlay" class="hidden">
     <div id="reveal-rays"></div>
@@ -89,6 +109,7 @@
       <div id="reveal-size"></div>
       <div id="reveal-desc"></div>
       <div id="reveal-price"></div>
+      <div id="reveal-combo"></div>
       <div id="reveal-continue">클릭해서 계속</div>
     </div>
   </div>
@@ -113,7 +134,9 @@
 <script src="js/sprites.js"></script>
 <script src="js/fishdata.js"></script>
 <script src="js/water.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/particles.js"></script>
+<script src="js/quests.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 <script src="js/main.js"></script>

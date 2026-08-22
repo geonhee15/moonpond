@@ -43,11 +43,13 @@ const Water = (() => {
     pond:  { day: ['#4f9e82', '#2f6e58'], dusk: ['#8a6a6e', '#4a3a4a'], night: ['#1e3a52', '#101f33'], dawn: ['#6a7a8a', '#3a4a5c'] },
     river: { day: ['#4f8fae', '#2f5f7e'], dusk: ['#96626e', '#503a52'], night: ['#1c3350', '#0e1c30'], dawn: ['#647c96', '#36485e'] },
     sea:   { day: ['#3a6ea8', '#1f4478'], dusk: ['#7a5578', '#3f2f56'], night: ['#13284a', '#09142b'], dawn: ['#4f6490', '#283856'] },
+    starlake: { day: ['#6a5fb8', '#443a80'], dusk: ['#8a5590', '#4c3060'], night: ['#332a68', '#1c1642'], dawn: ['#5f5498', '#363066'] },
   };
   const MOUNT_COLORS = {
     pond:  { day: ['#5a8f6e', '#3f7057'], dusk: ['#6e4a62', '#4a3348'], night: ['#1c2440', '#131a30'], dawn: ['#4f5c78', '#38445e'] },
     river: { day: ['#5c8a80', '#40695f'], dusk: ['#6e4a62', '#4a3348'], night: ['#1c2440', '#131a30'], dawn: ['#4f5c78', '#38445e'] },
     sea:   { day: ['#4a7a8a', '#335c6b'], dusk: ['#6e4a62', '#4a3348'], night: ['#1c2440', '#131a30'], dawn: ['#4f5c78', '#38445e'] },
+    starlake: { day: ['#5f5a96', '#454080'], dusk: ['#6a4a72', '#463052'], night: ['#221c48', '#161236'], dawn: ['#4c4680', '#343060'] },
   };
 
   function phaseInfo() {
